@@ -45,6 +45,11 @@ drive.mount('/content/drive')
 ```
 *(כאשר `--max-train 0` ו-`--max-val 0` אומרים לקוד לטעון את כל הקבצים, ו-`--downsample 4` מריץ ברזולוציה `180 x 320`).*
 
+### תא 3: הערכה סופית על קבוצת ה-`Test` (`19` ההקלטות הנעולות)
+```python
+!python3 eval_snn.py --checkpoint best_snn.pt --split test
+```
+
 *(אם קובצי ה-`.csv` וה-`.npy` יושבים ב-Drive כקובצי `.zip` בתוך `Drone_SNN_Data/`, מחלצים אותם לדיסק המהיר של Colab בשנייה אחת לפני ההרצה):*
 ```bash
 mkdir -p Tagged_data/raw/Metavision_Output Tagged_data/npy_bboxes

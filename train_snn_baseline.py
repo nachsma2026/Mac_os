@@ -64,9 +64,11 @@ def evaluate(model: nn.Module, loader: DataLoader, device: torch.device):
             fn += int(((preds == 0) & (y == 1)).sum().item())
 
     acc = correct / max(total, 1)
+    precision = tp / max(tp + fp, 1)
     recall = tp / max(tp + fn, 1)
+    f1 = 2 * precision * recall / max(precision + recall, 1e-8)
     fpr = fp / max(fp + tn, 1)
-    return acc, recall, fpr, (tp, fp, tn, fn)
+    return acc, precision, recall, f1, fpr, (tp, fp, tn, fn)
 
 
 def main():
@@ -77,6 +79,7 @@ def main():
     parser.add_argument("--max-train", type=int, default=12)
     parser.add_argument("--max-val", type=int, default=6)
     parser.add_argument("--downsample", type=int, default=4)
+    parser.add_argument("--save-path", type=str, default="best_snn.pt")
     args = parser.parse_args()
 
     if torch.cuda.is_available():
@@ -107,6 +110,7 @@ def main():
     model = DroneConvSNN().to(device)
     criterion = nn.CrossEntropyLoss(weight=class_weights)
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
+    best_f1 = -1.0
 
     for epoch in range(1, args.epochs + 1):
         t0 = time.time()
@@ -124,13 +128,27 @@ def main():
             loss_sum += float(loss.item()) * len(y)
 
         avg_loss = loss_sum / max(len(train_ds), 1)
-        val_acc, val_rec, val_fpr, cm = evaluate(model, val_loader, device)
+        val_acc, val_prec, val_rec, val_f1, val_fpr, cm = evaluate(model, val_loader, device)
         dt = time.time() - t0
+        saved_mark = ""
+        if val_f1 >= best_f1:
+            best_f1 = val_f1
+            torch.save(
+                {
+                    "model_state": model.state_dict(),
+                    "downsample": args.downsample,
+                    "val_f1": val_f1,
+                    "val_acc": val_acc,
+                },
+                args.save_path,
+            )
+            saved_mark = f" [saved -> {args.save_path}]"
         print(
             f"Epoch {epoch}/{args.epochs} ({dt:.1f}s) | "
             f"Loss: {avg_loss:.4f} | Val Acc: {val_acc*100:.1f}% | "
-            f"Drone Recall: {val_rec*100:.1f}% | False Alarm: {val_fpr*100:.1f}% | "
-            f"CM(TP/FP/TN/FN)={cm}",
+            f"Prec: {val_prec*100:.1f}% | Recall: {val_rec*100:.1f}% | "
+            f"F1: {val_f1*100:.1f}% | False Alarm: {val_fpr*100:.1f}% | "
+            f"CM={cm}{saved_mark}",
             flush=True,
         )
 
