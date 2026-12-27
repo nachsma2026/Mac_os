@@ -1,0 +1,23 @@
+# OS & Python
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Large data, recordings & generated outputs
+Tagged_data/raw/
+Tagged_data/classifications/
+Tagged_data/npy_bboxes/
+Metavision_Output/
+Metavision_Extracted/
+*.raw
+*.raw.tmp_index
+*.avi
+*.mp4
+*.csv
+*.gif
+*.png
+*.zip
+*.exe
+*.mp3
