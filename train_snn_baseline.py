@@ -104,8 +104,9 @@ def main():
     w1 = len(train_labels) / (2.0 * max(n_pos, 1))
     class_weights = torch.tensor([w0, w1], dtype=torch.float32, device=device)
 
-    train_loader = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True)
-    val_loader = DataLoader(val_ds, batch_size=args.batch_size, shuffle=False)
+    loader_kwargs = {"num_workers": 2, "pin_memory": True} if device.type == "cuda" else {}
+    train_loader = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True, **loader_kwargs)
+    val_loader = DataLoader(val_ds, batch_size=args.batch_size, shuffle=False, **loader_kwargs)
 
     model = DroneConvSNN().to(device)
     criterion = nn.CrossEntropyLoss(weight=class_weights)

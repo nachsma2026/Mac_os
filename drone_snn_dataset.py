@@ -54,13 +54,16 @@ class EventDroneDataset(Dataset):
             drone_mask = (bboxes["class_id"] == 0) | (bboxes["class_id"] == 1)
             drone_ts = np.sort(np.unique(bboxes["ts"][drone_mask]).astype(np.int64))
 
-            self._cache[stem] = (events, drone_ts)
+            ts_col = np.ascontiguousarray(events[:, 3])
+            self._cache[stem] = (events, ts_col, drone_ts)
 
-            t_min = int(events[:, 3].min())
-            t_max = int(events[:, 3].max())
+            t_min = int(ts_col[0])
+            t_max = int(ts_col[-1])
             for t0 in range(t_min, t_max - self.clip_us + 1, self.clip_us):
                 t1 = t0 + self.clip_us
-                has_drone = int(np.any((drone_ts >= t0) & (drone_ts < t1)))
+                i0 = int(np.searchsorted(drone_ts, t0, side="left"))
+                i1 = int(np.searchsorted(drone_ts, t1, side="left"))
+                has_drone = int(i1 > i0)
                 self.samples.append((stem, t0, has_drone))
 
     def __len__(self) -> int:
@@ -68,11 +71,13 @@ class EventDroneDataset(Dataset):
 
     def __getitem__(self, idx: int):
         stem, t0, label = self.samples[idx]
-        events, _ = self._cache[stem]
+        events, ts_col, _ = self._cache[stem]
 
         clip = np.zeros((self.num_steps, 2, self.h, self.w), dtype=np.float32)
         t1 = t0 + self.clip_us
-        sub = events[(events[:, 3] >= t0) & (events[:, 3] < t1)]
+        i0 = int(np.searchsorted(ts_col, t0, side="left"))
+        i1 = int(np.searchsorted(ts_col, t1, side="left"))
+        sub = events[i0:i1]
 
         if len(sub) > 0:
             step_idx = np.clip((sub[:, 3] - t0) // self.step_us, 0, self.num_steps - 1)
