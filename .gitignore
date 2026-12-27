@@ -4,6 +4,7 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+external/
 
 # Large data, recordings & generated outputs
 Tagged_data/raw/

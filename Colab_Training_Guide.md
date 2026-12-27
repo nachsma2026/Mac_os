@@ -45,12 +45,13 @@ drive.mount('/content/drive')
 ```
 *(כאשר `--max-train 0` ו-`--max-val 0` אומרים לקוד לטעון את כל הקבצים, ו-`--downsample 4` מריץ ברזולוציה `180 x 320`).*
 
-*(אם קובצי ה-`.csv` וה-`.npy` יושבים ב-Drive ולא בתוך `/content/project/Tagged_data/`, אפשר ליצור קישור מהיר לפני ההרצה):*
+*(אם קובצי ה-`.csv` וה-`.npy` יושבים ב-Drive כקובצי `.zip` בתוך `Drone_SNN_Data/`, מחלצים אותם לדיסק המהיר של Colab בשנייה אחת לפני ההרצה):*
 ```bash
-mkdir -p Tagged_data/raw
-ln -s /content/drive/MyDrive/Drone_SNN_Data/csv Tagged_data/raw/Metavision_Output
-ln -s /content/drive/MyDrive/Drone_SNN_Data/npy_bboxes Tagged_data/npy_bboxes
+mkdir -p Tagged_data/raw/Metavision_Output Tagged_data/npy_bboxes
+unzip -q -o /content/drive/MyDrive/Drone_SNN_Data/csv.zip -d Tagged_data/raw/Metavision_Output
+unzip -q -o /content/drive/MyDrive/Drone_SNN_Data/npy_bboxes.zip -d Tagged_data/npy_bboxes
 ```
+*(אם `unzip` יצר תיקיית משנה `Tagged_data/npy_bboxes/npy_bboxes`, אפשר לאחד עם `mv Tagged_data/npy_bboxes/npy_bboxes/* Tagged_data/npy_bboxes/ 2>/dev/null || true`).*
 
 ---
 
